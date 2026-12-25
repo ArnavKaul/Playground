@@ -54,10 +54,29 @@ def ATTENTION(q,k,v):
    attention=compute_dot(soft_max_v,v)
    return attention
 
-q = torch.randn(3, 4)
-k = torch.randn(3, 4)
-v = torch.randn(3, 4)
 
-output = ATTENTION(q, k, v)
-print(output)
-print(output.shape)
+
+
+# d_model is the full size of each token's vector across the model, 
+# and d_k is the smaller slice of that vector given to each attention head 
+# (specifically for Queries and Keys).
+class MHA(d_model,num_heads):
+    def __init__(self, d_model, num_heads):
+        super().__init__()
+        self.num_heads=num_heads
+        self.W_Q = nn.Linear(d_model, d_model, bias=False)
+        self.W_K = nn.Linear(d_model, d_model, bias=False)
+        self.W_V = nn.Linear(d_model, d_model, bias=False)
+        self.W_O = nn.Linear(d_model, d_model, bias=False)
+        self.d_model = d_model
+        self.d_k = d_model // num_heads
+       
+    def forward(self,X):
+        
+        q = self.W_Q(X)
+        k= self.W_K(X) 
+        v = self.W_V(X)
+
+model = MHA(d_model=8, num_heads=2)
+X = torch.randn(3, 8)
+output = model(X)       
