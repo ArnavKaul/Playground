@@ -60,7 +60,23 @@ def ATTENTION(q,k,v):
 # d_model is the full size of each token's vector across the model, 
 # and d_k is the smaller slice of that vector given to each attention head 
 # (specifically for Queries and Keys).
-class MHA(d_model,num_heads):
+
+
+
+class TokenEmbedding(nn.Module):
+    def __init__(self,vocab_size,d_model):
+        super().__init__()
+        self.vocab_size=vocab_size
+        self.d_model=d_model
+        self.embedding=nn.Embedding(vocab_size,d_model)
+         
+    def forward(self,x):
+        output=self.embedding(x)
+        return output * math.sqrt(self.d_model)
+
+        
+
+class MHA(nn.Module):
     def __init__(self, d_model, num_heads):
         super().__init__()
         self.num_heads=num_heads
@@ -70,13 +86,33 @@ class MHA(d_model,num_heads):
         self.W_O = nn.Linear(d_model, d_model, bias=False)
         self.d_model = d_model
         self.d_k = d_model // num_heads
-       
+
+    #standard MHA splits all three: Q, K and V.  
     def forward(self,X):
         
         q = self.W_Q(X)
         k= self.W_K(X) 
         v = self.W_V(X)
+        start=0
+        end=self.d_k
+        head_outputs=[]
+        for i in range(self.num_heads):
+            q_head=q[:,start:end]
+            k_head=k[:,start:end]
+            v_head=v[:,start:end]
+            head_output=ATTENTION(q_head,k_head,v_head)
+            head_outputs.append(head_output)
+            start+=self.d_k
+            end+=self.d_k
+        concatenated=torch.cat(head_outputs, dim=1)
+        return self.W_O(concatenated) 
 
-model = MHA(d_model=8, num_heads=2)
-X = torch.randn(3, 8)
-output = model(X)       
+tokens = torch.tensor([12, 56, 89])
+
+embedding = TokenEmbedding(vocab_size=1000, d_model=8)
+
+X = embedding(tokens)
+
+print(X)
+print(X.shape)
+   
